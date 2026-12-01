@@ -1,0 +1,274 @@
+{
+  "info": {
+    "_postman_id": "2c7e5b1a-9d4f-4a63-b8e2-6f1c3d5a7b90",
+    "name": "Chatbot SQLite - Endpoints completos",
+    "description": "Réplica de la documentación interactiva de FastAPI.\n\nTodas las peticiones usan la URL completa, sin variables y sin scripts:\nhttp://localhost:8000/...\n\nAUTENTICACIÓN: primero ejecuta \"Registro\" o \"Login\". La respuesta trae un token. Cópialo y pégalo en la autorización de la colección (Authorization → Bearer Token), reemplazando PEGA_AQUI_EL_TOKEN. Desde ese momento todas las peticiones protegidas lo enviarán automáticamente.\n\nLos endpoints que reciben un id usan 1 como ejemplo. Después de crear una conversación, reemplaza ese 1 por el id real que devolvió el servidor.\n\nCada usuario solo ve sus propias conversaciones y mensajes. Si un id pertenece a otro usuario, el servidor responde 404.\n\nAdvertencia: la petición de eliminar borra la conversación indicada y todos sus mensajes. No la ejecutes sobre la conversación principal de la demo.\n\nSi ya existían conversaciones antes de agregar usuarios, quedaron asignadas al usuario demo (contraseña demo1234).\n\nIMÁGENES: la petición 9 genera una imagen y la 10 analiza una imagen subida. Las imágenes se guardan en la carpeta imagenes/ y solo se pueden ver con token mediante GET /imagenes/{mensaje_id}. La respuesta de las peticiones 9 y 10 incluye mensaje_id y la URL protegida imagen_url.\n\nRequisito: uvicorn main:app --reload --port 8000",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "PEGA_AQUI_EL_TOKEN",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "A. Registro — POST /auth/registro",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre_usuario\": \"ana\",\n  \"password\": \"secreta1\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "http://localhost:8000/auth/registro",
+        "description": "Crea un usuario nuevo y devuelve un token. La contraseña debe tener al menos 6 caracteres. Copia el token en la autorización de la colección."
+      },
+      "response": []
+    },
+    {
+      "name": "B. Login — POST /auth/login",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre_usuario\": \"demo\",\n  \"password\": \"demo1234\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "http://localhost:8000/auth/login",
+        "description": "Inicia sesión con un usuario existente y devuelve un token. Copia el token en la autorización de la colección."
+      },
+      "response": []
+    },
+    {
+      "name": "C. Usuario actual — GET /auth/yo",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://localhost:8000/auth/yo",
+        "description": "Verifica que el token de la colección sea válido y devuelve el usuario autenticado."
+      },
+      "response": []
+    },
+    {
+      "name": "1. Salud — GET /health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://localhost:8000/health",
+        "description": "Verifica que el servidor esté arriba. No depende de Gemini ni de autenticación."
+      },
+      "response": []
+    },
+    {
+      "name": "2. Listar conversaciones — GET /conversaciones/",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://localhost:8000/conversaciones/",
+        "description": "Devuelve solo las conversaciones del usuario autenticado."
+      },
+      "response": []
+    },
+    {
+      "name": "3. Crear conversación — POST /conversaciones/",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre_conversacion\": \"Demo\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "http://localhost:8000/conversaciones/",
+        "description": "Crea una conversación asociada al usuario autenticado. La respuesta incluye el id, que se usa en las demás peticiones."
+      },
+      "response": []
+    },
+    {
+      "name": "4. Enviar mensaje — POST /chat/",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"texto\": \"Hola, me llamo Ana\",\n  \"conversacion_id\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "http://localhost:8000/chat/",
+        "description": "Envía una pregunta y guarda la respuesta del bot. La conversación debe pertenecer al usuario autenticado. Reemplaza conversacion_id: 1 por el id de la conversación creada."
+      },
+      "response": []
+    },
+    {
+      "name": "5. Mensajes de una conversación — GET /conversaciones/{id}/mensajes/",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://localhost:8000/conversaciones/1/mensajes/",
+        "description": "Devuelve los mensajes de una conversación del usuario autenticado. Reemplaza el 1 por el id real. Cada mensaje incluye tipo (texto o imagen) e imagen_url cuando tiene imagen; esa URL requiere el token de la colección."
+      },
+      "response": []
+    },
+    {
+      "name": "6. Todos los mensajes — GET /mensajes/",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://localhost:8000/mensajes/?offset=0&limit=100",
+        "description": "Devuelve los mensajes del usuario autenticado con paginación. Parámetros opcionales: offset (por defecto 0) y limit (por defecto 100, máximo 100)."
+      },
+      "response": []
+    },
+    {
+      "name": "7. Renombrar conversación — PATCH /conversaciones/",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre_conversacion\": \"Demo renombrada\",\n  \"conversacion_id\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "http://localhost:8000/conversaciones/",
+        "description": "Renombra una conversación del usuario autenticado. Reemplaza conversacion_id: 1 por el id real."
+      },
+      "response": []
+    },
+    {
+      "name": "8. Eliminar conversación — DELETE /conversaciones/{id}",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "http://localhost:8000/conversaciones/1",
+        "description": "Elimina una conversación del usuario autenticado y todos sus mensajes. Reemplaza el 1 por el id de una conversación de prueba. No apuntes a la conversación principal de la demo."
+      },
+      "response": []
+    },
+    {
+      "name": "9. Generar imagen — POST /imagenes/generar",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"prompt\": \"Un gato astronauta, estilo ilustración\",\n  \"conversacion_id\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "http://localhost:8000/imagenes/generar",
+        "description": "Genera una imagen con el modelo gemini-3.1-flash-image y la guarda en la conversación. Reemplaza conversacion_id: 1 por el id real. La respuesta incluye mensaje_id y la URL protegida imagen_url, por ejemplo /imagenes/12."
+      },
+      "response": []
+    },
+    {
+      "name": "10. Analizar imagen — POST /chat/imagen",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "conversacion_id",
+              "value": "1",
+              "type": "text"
+            },
+            {
+              "key": "texto",
+              "value": "¿Qué aparece en la imagen?",
+              "type": "text"
+            },
+            {
+              "key": "imagen",
+              "type": "file",
+              "src": "/ruta/a/tu/imagen.png"
+            }
+          ]
+        },
+        "url": "http://localhost:8000/chat/imagen",
+        "description": "Sube una imagen (PNG, JPG, WEBP o GIF, máximo 10 MB) para que el modelo la analice. Reemplaza conversacion_id: 1 por el id real y selecciona tu archivo en el campo imagen. La respuesta incluye mensaje_id e imagen_url de la imagen subida."
+      },
+      "response": []
+    },
+    {
+      "name": "11. Ver imagen — GET /imagenes/{mensaje_id}",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://localhost:8000/imagenes/1",
+        "description": "Descarga una imagen protegida. Reemplaza el 1 por el mensaje_id que devolvieron las peticiones 9 o 10. Usa la autorización Bearer de la colección. Si la imagen pertenece a otro usuario, responde 404. En Postman la respuesta se muestra como imagen binaria."
+      },
+      "response": []
+    },
+    {
+      "name": "D. Cerrar sesión — POST /auth/logout",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "http://localhost:8000/auth/logout",
+        "description": "Invalida el token actual. Después de esto, las peticiones protegidas responden 401."
+      },
+      "response": []
+    }
+  ]
+}

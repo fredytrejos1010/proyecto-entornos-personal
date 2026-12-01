@@ -7,7 +7,44 @@
     <title>Chat con IA</title>
 </head>
 <body>
-  <div class="chat-app">
+  <div class="login-fondo" id="pantalla-login">
+    <div class="login-caja">
+      <h1 class="login-titulo">Chat con IA</h1>
+      <p class="login-subtitulo" id="login-subtitulo">Inicia sesión para continuar</p>
+      <form class="login-formulario" id="form-autenticacion">
+        <label class="login-campo">
+          Usuario
+          <input
+            type="text"
+            id="login-usuario"
+            autocomplete="username"
+            minlength="3"
+            maxlength="50"
+            required
+            autofocus
+          >
+        </label>
+        <label class="login-campo">
+          Contraseña
+          <input
+            type="password"
+            id="login-password"
+            autocomplete="current-password"
+            minlength="6"
+            required
+          >
+        </label>
+        <p class="login-error" id="login-error" hidden></p>
+        <button type="submit" id="login-boton">Entrar</button>
+      </form>
+      <p class="login-cambio">
+        <span id="login-texto-cambio">¿No tienes cuenta?</span>
+        <button type="button" id="login-alternar">Crear una</button>
+      </p>
+    </div>
+  </div>
+
+  <div class="chat-app" id="app-chat" hidden>
     <aside class="chat-sidebar">
       <div class="sidebar-cabecera">
         <h2 class="sidebar-titulo">Conversaciones</h2>
@@ -18,6 +55,10 @@
           title="Nueva conversación"
           aria-label="Nueva conversación"
         >+</button>
+      </div>
+      <div class="sidebar-usuario">
+        <span class="sidebar-usuario-nombre" id="usuario-actual"></span>
+        <button type="button" id="boton-salir" class="sidebar-salir">Salir</button>
       </div>
       <div class="lista-conversaciones" id="lista-conversaciones"></div>
     </aside>
@@ -35,22 +76,59 @@
       </main>
 
       <form class="chat-formulario" id="form-chat">
+        <div class="chat-herramientas">
+          <button
+            type="button"
+            id="boton-adjuntar"
+            class="herramienta"
+            title="Adjuntar una imagen para que la IA la analice"
+          >📎 Adjuntar imagen</button>
+          <button
+            type="button"
+            id="boton-generar"
+            class="herramienta"
+            title="Generar una imagen a partir de una descripción"
+          >🖼 Generar imagen</button>
+          <span class="archivo-adjunto" id="archivo-adjunto" hidden></span>
+        </div>
+        <div class="chat-fila-entrada">
+          <input
+            type="text"
+            id="input-prompt"
+            placeholder="Escribe un mensaje..."
+            autocomplete="off"
+            autofocus
+          >
+          <button type="submit" id="boton-accionador">Enviar</button>
+        </div>
         <input
-          type="text"
-          id="input-prompt"
-          placeholder="Escribe un mensaje..."
-          autocomplete="off"
-          autofocus
+          type="file"
+          id="input-imagen"
+          accept="image/png,image/jpeg,image/webp,image/gif"
+          hidden
         >
-        <button type="submit" id="boton-accionador">Enviar</button>
       </form>
     </section>
   </div>
 
   <script>
-    const API = "http://localhost:8000";
+    const API = "";
     const NOMBRE_NUEVA = "Nueva Conversación";
     const CLAVE_ACTIVA = "chat_conversacion_activa";
+    const CLAVE_TOKEN = "chat_token";
+
+    const pantallaLogin = document.getElementById("pantalla-login");
+    const appChat = document.getElementById("app-chat");
+    const formAutenticacion = document.getElementById("form-autenticacion");
+    const loginUsuario = document.getElementById("login-usuario");
+    const loginPassword = document.getElementById("login-password");
+    const loginError = document.getElementById("login-error");
+    const loginBoton = document.getElementById("login-boton");
+    const loginAlternar = document.getElementById("login-alternar");
+    const loginTextoCambio = document.getElementById("login-texto-cambio");
+    const loginSubtitulo = document.getElementById("login-subtitulo");
+    const usuarioActualTexto = document.getElementById("usuario-actual");
+    const botonSalir = document.getElementById("boton-salir");
 
     const ventana = document.getElementById("parrafo-llm");
     const estadoVacio = document.getElementById("chat-vacio");
@@ -60,12 +138,139 @@
     const formulario = document.getElementById("form-chat");
     const input = document.getElementById("input-prompt");
     const boton = document.getElementById("boton-accionador");
+    const botonAdjuntar = document.getElementById("boton-adjuntar");
+    const botonGenerar = document.getElementById("boton-generar");
+    const inputImagen = document.getElementById("input-imagen");
+    const archivoAdjunto = document.getElementById("archivo-adjunto");
 
     let conversaciones = [];
     let conversacionActual = null;
     let conversacionEditandoId = null;
     let conversacionEliminandoId = null;
     let cargaActual = 0;
+    let token = localStorage.getItem(CLAVE_TOKEN) || "";
+    let modoRegistro = false;
+    let modoGenerarImagen = false;
+    let archivoImagen = null;
+
+    // Las imágenes requieren token: se descargan como blob y se muestran con
+    // una URL temporal para no exponer el endpoint protegido en un <img src>.
+    const cacheImagenes = new Map();
+    const vistasPrevias = new Set();
+
+    const liberarImagenes = () => {
+      cacheImagenes.forEach((url) => URL.revokeObjectURL(url));
+      cacheImagenes.clear();
+      vistasPrevias.forEach((url) => URL.revokeObjectURL(url));
+      vistasPrevias.clear();
+    };
+
+    /* ---------- Autenticación y peticiones ---------- */
+
+    // Envuelve fetch para agregar el token Bearer y reaccionar a sesiones vencidas.
+    const apiFetch = async (ruta, opciones = {}) => {
+      const headers = new Headers(opciones.headers || {});
+      if (token) headers.set("Authorization", `Bearer ${token}`);
+      const res = await fetch(`${API}${ruta}`, { ...opciones, headers });
+      if (res.status === 401 && token) {
+        cerrarSesion("Tu sesión terminó. Inicia sesión de nuevo.");
+      }
+      return res;
+    };
+
+    const mostrarLogin = (mensaje = "") => {
+      appChat.hidden = true;
+      pantallaLogin.hidden = false;
+      loginError.hidden = !mensaje;
+      loginError.textContent = mensaje;
+      loginPassword.value = "";
+      loginUsuario.focus();
+    };
+
+    const cerrarSesion = async (mensaje = "") => {
+      const tokenAnterior = token;
+      token = "";
+      localStorage.removeItem(CLAVE_TOKEN);
+      localStorage.removeItem(CLAVE_ACTIVA);
+
+      if (tokenAnterior) {
+        // Se intenta invalidar el token en el servidor; si falla, da igual.
+        try {
+          await fetch(`${API}/auth/logout`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${tokenAnterior}` }
+          });
+        } catch (error) {
+          console.error("No se pudo cerrar la sesión en el servidor:", error);
+        }
+      }
+
+      conversaciones = [];
+      conversacionActual = null;
+      conversacionEditandoId = null;
+      conversacionEliminandoId = null;
+      listaConversaciones.textContent = "";
+      usuarioActualTexto.textContent = "";
+      modoGenerarImagen = false;
+      limpiarAdjunto();
+      actualizarModoImagen();
+      limpiarMensajes();
+      mostrarLogin(mensaje || "Has cerrado sesión.");
+    };
+
+    const guardarSesion = (datos) => {
+      token = datos.token;
+      localStorage.setItem(CLAVE_TOKEN, token);
+      usuarioActualTexto.textContent = datos.usuario.nombre_usuario;
+      pantallaLogin.hidden = true;
+      appChat.hidden = false;
+      iniciarApp();
+    };
+
+    const alternarModoAutenticacion = () => {
+      modoRegistro = !modoRegistro;
+      loginError.hidden = true;
+      loginSubtitulo.textContent = modoRegistro
+        ? "Crea una cuenta para empezar"
+        : "Inicia sesión para continuar";
+      loginBoton.textContent = modoRegistro ? "Crear cuenta" : "Entrar";
+      loginTextoCambio.textContent = modoRegistro
+        ? "¿Ya tienes cuenta?"
+        : "¿No tienes cuenta?";
+      loginAlternar.textContent = modoRegistro ? "Iniciar sesión" : "Crear una";
+      loginPassword.autocomplete = modoRegistro ? "new-password" : "current-password";
+      loginUsuario.focus();
+    };
+
+    const autenticar = async (evento) => {
+      evento.preventDefault();
+      loginError.hidden = true;
+      loginBoton.disabled = true;
+
+      const nombre_usuario = loginUsuario.value.trim();
+      const password = loginPassword.value;
+
+      try {
+        const res = await fetch(`${API}/auth/${modoRegistro ? "registro" : "login"}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ nombre_usuario, password })
+        });
+        const datos = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(datos.detail || `Error ${res.status}`);
+
+        loginPassword.value = "";
+        guardarSesion(datos);
+      } catch (error) {
+        loginError.hidden = false;
+        loginError.textContent =
+          error.message === "Failed to fetch"
+            ? "No se pudo conectar con el servidor. Verifica que esté encendido."
+            : error.message;
+      } finally {
+        loginBoton.disabled = false;
+      }
+    };
 
     /* ---------- Utilidades de render ---------- */
 
@@ -319,8 +524,36 @@
       return fragmento;
     };
 
+    const mostrarImagen = async (ruta, imagen) => {
+      if (/^(blob:|data:|https?:)/i.test(ruta)) {
+        imagen.src = ruta;
+        return;
+      }
+
+      const clave = `${API}${ruta}`;
+      try {
+        let urlTemporal = cacheImagenes.get(clave);
+        if (!urlTemporal) {
+          const res = await apiFetch(ruta);
+          if (!res.ok) throw new Error(`Error ${res.status}`);
+          const blob = await res.blob();
+          urlTemporal = URL.createObjectURL(blob);
+          cacheImagenes.set(clave, urlTemporal);
+        }
+        imagen.src = urlTemporal;
+      } catch (error) {
+        console.error("No se pudo cargar la imagen:", error);
+        const contenedor = imagen.parentElement;
+        imagen.remove();
+        const aviso = document.createElement("span");
+        aviso.className = "imagen-error";
+        aviso.textContent = "No se pudo cargar la imagen.";
+        contenedor?.append(aviso);
+      }
+    };
+
     // Crea una burbuja de chat: usuario a la derecha, IA a la izquierda.
-    const crearMensaje = (autor, texto) => {
+    const crearMensaje = (autor, texto, imagenUrl = null) => {
       const esUsuario = autor === "Usuario";
 
       const fila = document.createElement("div");
@@ -335,7 +568,15 @@
 
       const contenido = document.createElement("div");
       contenido.className = "mensaje-texto";
-      contenido.append(crearFragmentoMarkdown(texto));
+      if (texto) contenido.append(crearFragmentoMarkdown(texto));
+
+      if (imagenUrl) {
+        const imagen = document.createElement("img");
+        imagen.className = "mensaje-imagen";
+        imagen.alt = esUsuario ? "Imagen adjunta" : "Imagen generada";
+        contenido.append(imagen);
+        mostrarImagen(imagenUrl, imagen);
+      }
 
       burbuja.append(etiqueta, contenido);
       fila.append(burbuja);
@@ -351,16 +592,61 @@
       estadoVacio.textContent = mensaje;
     };
 
-    const agregarMensaje = (autor, texto) => {
+    const agregarMensaje = (autor, texto, imagenUrl = null) => {
       estadoVacio.hidden = true;
-      ventana.append(crearMensaje(autor, texto));
+      ventana.append(crearMensaje(autor, texto, imagenUrl));
       irAlFinal();
+    };
+
+    // Burbuja temporal mientras el backend responde.
+    const agregarIndicador = (texto) => {
+      const fila = document.createElement("div");
+      fila.className = "mensaje mensaje-ia mensaje-pendiente";
+      fila.setAttribute("aria-label", texto);
+
+      const burbuja = document.createElement("div");
+      burbuja.className = "burbuja";
+
+      const etiqueta = document.createElement("span");
+      etiqueta.className = "mensaje-autor";
+      etiqueta.textContent = "IA";
+
+      const contenido = document.createElement("div");
+      contenido.className = "mensaje-texto";
+
+      const indicador = document.createElement("span");
+      indicador.className = "indicador-pendiente";
+
+      const etiquetaTexto = document.createElement("span");
+      etiquetaTexto.textContent = texto;
+
+      const puntos = document.createElement("span");
+      puntos.className = "puntos-pendiente";
+      puntos.append(
+        document.createElement("span"),
+        document.createElement("span"),
+        document.createElement("span")
+      );
+
+      indicador.append(etiquetaTexto, puntos);
+      contenido.append(indicador);
+      burbuja.append(etiqueta, contenido);
+      fila.append(burbuja);
+
+      estadoVacio.hidden = true;
+      ventana.append(fila);
+      irAlFinal();
+      return fila;
+    };
+
+    const quitarIndicador = (nodo) => {
+      if (nodo) nodo.remove();
     };
 
     /* ---------- Lista de conversaciones ---------- */
 
     const cargarConversaciones = async () => {
-      const res = await fetch(`${API}/conversaciones/`);
+      const res = await apiFetch("/conversaciones/");
       if (!res.ok) throw new Error(`Error ${res.status}`);
       const datos = await res.json();
       conversaciones = datos.map((conv) => ({
@@ -531,7 +817,7 @@
       botonGuardar.disabled = true;
 
       try {
-        const res = await fetch(`${API}/conversaciones/`, {
+        const res = await apiFetch("/conversaciones/", {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json"
@@ -578,7 +864,7 @@
       botonEliminar.disabled = true;
 
       try {
-        const res = await fetch(`${API}/conversaciones/${conv.id}`, {
+        const res = await apiFetch(`/conversaciones/${conv.id}`, {
           method: "DELETE"
         });
         if (!res.ok) throw new Error(`Error ${res.status}`);
@@ -618,6 +904,7 @@
 
     const limpiarMensajes = () => {
       ventana.querySelectorAll(".mensaje").forEach((nodo) => nodo.remove());
+      liberarImagenes();
       estadoVacio.hidden = false;
       estadoVacio.textContent = "Esta conversación aún no tiene mensajes.";
     };
@@ -627,14 +914,14 @@
       limpiarMensajes();
 
       try {
-        const res = await fetch(`${API}/conversaciones/${conversacionId}/mensajes/`);
+        const res = await apiFetch(`/conversaciones/${conversacionId}/mensajes/`);
         if (!res.ok) throw new Error(`Error ${res.status}`);
         const mensajes = await res.json();
         if (token !== cargaActual) return;
 
         mensajes.sort((a, b) => a.id - b.id).forEach((mensaje) => {
           const autor = mensaje.rol === "usuario" ? "Usuario" : "IA";
-          agregarMensaje(autor, mensaje.texto);
+          agregarMensaje(autor, mensaje.texto, mensaje.imagen_url);
         });
         irAlFinal();
       } catch (error) {
@@ -662,7 +949,7 @@
     const crearConversacion = async () => {
       botonNueva.disabled = true;
       try {
-        const res = await fetch(`${API}/conversaciones/`, {
+        const res = await apiFetch("/conversaciones/", {
           method: "POST",
           headers: {
             "Content-Type": "application/json"
@@ -699,7 +986,7 @@
       renderizarLista();
 
       // Persistir el nombre en el servidor (si falla, el chat sigue funcionando).
-      fetch(`${API}/conversaciones/`, {
+      apiFetch("/conversaciones/", {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json"
@@ -713,9 +1000,32 @@
       });
     };
 
+    /* ---------- Imágenes ---------- */
+
+    const actualizarModoImagen = () => {
+      botonGenerar.classList.toggle("activa", modoGenerarImagen);
+      botonGenerar.setAttribute("aria-pressed", String(modoGenerarImagen));
+      input.placeholder = modoGenerarImagen
+        ? "Describe la imagen que quieres generar..."
+        : "Escribe un mensaje...";
+      boton.textContent = modoGenerarImagen ? "Generar" : "Enviar";
+    };
+
+    const mostrarAdjunto = (archivo) => {
+      archivoImagen = archivo || null;
+      archivoAdjunto.hidden = !archivoImagen;
+      archivoAdjunto.textContent = archivoImagen ? `📎 ${archivoImagen.name}` : "";
+    };
+
+    const limpiarAdjunto = () => {
+      inputImagen.value = "";
+      mostrarAdjunto(null);
+    };
+
     /* ---------- Inicialización ---------- */
 
-    const inicializar = async () => {
+    const iniciarApp = async () => {
+      if (!token) return;
       try {
         await cargarConversaciones();
       } catch (error) {
@@ -735,13 +1045,75 @@
       }
     };
 
+    // Valida el token guardado y, si sirve, entra directo al chat.
+    const arrancar = async () => {
+      if (!token) {
+        mostrarLogin();
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API}/auth/yo`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (!res.ok) throw new Error(`Error ${res.status}`);
+
+        const usuario = await res.json();
+        usuarioActualTexto.textContent = usuario.nombre_usuario;
+        pantallaLogin.hidden = true;
+        appChat.hidden = false;
+        await iniciarApp();
+      } catch (error) {
+        console.error("No se pudo validar la sesión:", error);
+        token = "";
+        localStorage.removeItem(CLAVE_TOKEN);
+        mostrarLogin("Inicia sesión para continuar.");
+      }
+    };
+
+    formAutenticacion.addEventListener("submit", autenticar);
+    loginAlternar.addEventListener("click", alternarModoAutenticacion);
+    botonSalir.addEventListener("click", () => cerrarSesion());
+
     botonNueva.addEventListener("click", crearConversacion);
+
+    botonGenerar.addEventListener("click", () => {
+      modoGenerarImagen = !modoGenerarImagen;
+      if (modoGenerarImagen) limpiarAdjunto();
+      actualizarModoImagen();
+      input.focus();
+    });
+
+    botonAdjuntar.addEventListener("click", () => inputImagen.click());
+
+    inputImagen.addEventListener("change", () => {
+      const archivo = inputImagen.files && inputImagen.files[0];
+      if (!archivo) return;
+
+      if (!archivo.type.startsWith("image/")) {
+        mostrarError("Selecciona un archivo de imagen (PNG, JPG, WEBP o GIF).");
+        limpiarAdjunto();
+        return;
+      }
+      if (archivo.size > 10 * 1024 * 1024) {
+        mostrarError("La imagen no puede superar 10 MB.");
+        limpiarAdjunto();
+        return;
+      }
+
+      modoGenerarImagen = false;
+      actualizarModoImagen();
+      mostrarAdjunto(archivo);
+      input.focus();
+    });
 
     formulario.addEventListener("submit", async (evento) => {
       evento.preventDefault();
+      if (boton.disabled) return;
 
       const prompt = input.value.trim();
-      if (!prompt || boton.disabled) return;
+      const adjuntando = Boolean(archivoImagen);
+      if (!prompt && !adjuntando) return;
 
       if (!conversacionActual) {
         await crearConversacion();
@@ -749,41 +1121,101 @@
       }
 
       const conversacionId = conversacionActual.id;
+      const textoMostrado = prompt || "Describe la imagen.";
+      const generar = modoGenerarImagen && !adjuntando;
+      let vistaPrevia = null;
 
-      agregarMensaje("Usuario", prompt);
-      renombrarSiEsNueva(prompt);
+      if (adjuntando) {
+        vistaPrevia = URL.createObjectURL(archivoImagen);
+        vistasPrevias.add(vistaPrevia);
+        agregarMensaje("Usuario", textoMostrado, vistaPrevia);
+      } else {
+        agregarMensaje("Usuario", textoMostrado);
+      }
+
+      renombrarSiEsNueva(textoMostrado);
       input.value = "";
       boton.disabled = true;
 
+      const textoIndicador = adjuntando
+        ? "Analizando imagen"
+        : generar
+          ? "Generando imagen"
+          : "Pensando";
+      const indicador = agregarIndicador(textoIndicador);
+
       try {
-        const res = await fetch(`${API}/chat/`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            texto: prompt,
-            conversacion_id: conversacionId
-          })
-        });
-        if (!res.ok) throw new Error(`Error ${res.status}`);
+        let res;
+
+        if (adjuntando) {
+          const cuerpo = new FormData();
+          cuerpo.append("conversacion_id", String(conversacionId));
+          cuerpo.append("texto", textoMostrado);
+          cuerpo.append("imagen", archivoImagen);
+          res = await apiFetch("/chat/imagen", { method: "POST", body: cuerpo });
+        } else if (generar) {
+          res = await apiFetch("/imagenes/generar", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              prompt: textoMostrado,
+              conversacion_id: conversacionId
+            })
+          });
+        } else {
+          res = await apiFetch("/chat/", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              texto: textoMostrado,
+              conversacion_id: conversacionId
+            })
+          });
+        }
+
+        if (!res.ok) {
+          const detalle = await res.json().catch(() => ({}));
+          const mensaje = Array.isArray(detalle.detail)
+            ? "Revisa los datos enviados."
+            : detalle.detail || `Error ${res.status}`;
+          throw new Error(mensaje);
+        }
+
         const datos = await res.json();
+        quitarIndicador(indicador);
 
         if (conversacionActual?.id === conversacionId) {
-          agregarMensaje("IA", datos.Respuesta);
+          // Al analizar una imagen, la imagen ya está en la burbuja del
+          // usuario; la respuesta de la IA es solo texto.
+          const imagenRespuesta = adjuntando ? null : datos.imagen_url || null;
+          agregarMensaje("IA", datos.Respuesta || "", imagenRespuesta);
         }
       } catch (error) {
-        console.error("No se pudo enviar el mensaje:", error);
+        console.error("No se pudo completar la solicitud:", error);
+        quitarIndicador(indicador);
         if (conversacionActual?.id === conversacionId) {
-          agregarMensaje("IA", "No se pudo obtener respuesta. Intenta de nuevo.");
+          agregarMensaje(
+            "IA",
+            `No se pudo completar la solicitud. ${error.message || "Intenta de nuevo."}`
+          );
         }
       } finally {
+        quitarIndicador(indicador);
+        limpiarAdjunto();
+        if (modoGenerarImagen) {
+          modoGenerarImagen = false;
+          actualizarModoImagen();
+        }
         boton.disabled = false;
         input.focus();
       }
     });
 
-    inicializar();
+    arrancar();
   </script>
 </body>
 </html>

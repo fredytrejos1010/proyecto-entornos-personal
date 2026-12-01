@@ -8,14 +8,18 @@ __pycache__/
 .env
 .env.*
 !.env.example
+.auth_secret
 
 # Bases de datos locales
 # *.db
 *.sqlite
 *.sqlite3
 
-# Guías de exposición
-guia_exposicion_sqlite*.md
+# Imágenes generadas o subidas por los usuarios
+imagenes/
+
+# Documentación local (guías de exposición, ideas, etc.)
+docs/
 
 # Archivos generados y registros
 *.log
