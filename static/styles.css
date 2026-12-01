@@ -21,6 +21,7 @@ body {
   width: 100%;
   max-width: 900px;
   height: min(760px, calc(100vh - 32px));
+  height: min(760px, calc(100dvh - 32px));
   display: flex;
   background-color: #ffffff;
   border-radius: 16px;
@@ -32,6 +33,7 @@ body {
 .chat-sidebar {
   width: 240px;
   flex-shrink: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   background-color: #fbfcfd;
@@ -79,11 +81,13 @@ body {
 
 .lista-conversaciones {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 4px;
   padding: 10px;
+  -webkit-overflow-scrolling: touch;
 }
 
 .conversacion-fila {
@@ -279,12 +283,14 @@ body {
 .chat-principal {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
 }
 
 /* ENCABEZADO */
 .chat-encabezado {
+  flex-shrink: 0;
   padding: 16px 20px;
   border-bottom: 1px solid #eef1f4;
   background-color: #ffffff;
@@ -307,6 +313,7 @@ body {
 /* VENTANA DE MENSAJES */
 .chat-ventana {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -314,6 +321,8 @@ body {
   padding: 18px 16px;
   background-color: #f7f9fb;
   scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
 }
 
 .chat-ventana::-webkit-scrollbar {
@@ -553,6 +562,7 @@ body {
 
 /* FORMULARIO DE ENVÍO */
 .chat-formulario {
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -644,12 +654,16 @@ body {
 /* PANTALLAS PEQUEÑAS */
 @media (max-width: 700px) {
   body {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
     padding: 0;
+    overflow: hidden;
   }
 
   .chat-app {
     max-width: none;
-    height: 100vh;
+    height: 100%;
     flex-direction: column;
     border-radius: 0;
   }
