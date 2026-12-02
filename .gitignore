@@ -11,7 +11,7 @@ __pycache__/
 .auth_secret
 
 # Bases de datos locales
-# *.db
+*.db
 *.sqlite
 *.sqlite3
 
