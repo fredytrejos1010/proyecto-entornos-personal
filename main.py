@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Field, Session, SQLModel, create_engine, select
-from sqlalchemy import inspect, update
+from sqlalchemy import delete, inspect, update
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -979,13 +979,17 @@ def eliminar_conversacion(
 ):
     conversacion = obtener_conversacion_del_usuario(conversacion_id, usuario, session)
 
-    # Primero se eliminan los mensajes para no dejar registros huérfanos.
+    # En PostgreSQL la clave foránea impide borrar la conversación mientras
+    # existan mensajes. Se eliminan primero los mensajes y se hace flush antes
+    # de borrar la conversación, sin depender del orden interno de SQLAlchemy.
     mensajes = session.exec(
         select(Mensaje).where(Mensaje.conversacion_id == conversacion_id)
     ).all()
     for mensaje in mensajes:
         borrar_imagen(mensaje.imagen_path)
-        session.delete(mensaje)
+
+    session.exec(delete(Mensaje).where(Mensaje.conversacion_id == conversacion_id))
+    session.flush()
 
     session.delete(conversacion)
     session.commit()
