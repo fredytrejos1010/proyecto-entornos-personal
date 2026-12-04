@@ -51,6 +51,18 @@ export AUTH_SECRET="una-cadena-larga-y-aleatoria"
 
 `AUTH_SECRET` y `.auth_secret` no deben subirse al repositorio. Si cambias el secreto, las sesiones firmadas anteriores dejan de ser válidas y los usuarios deben iniciar sesión otra vez.
 
+## Base de datos
+
+La aplicación usa PostgreSQL si existe la variable `DATABASE_URL`. Si no está definida, usa SQLite en `chatbot.db` para desarrollo local:
+
+```env
+DATABASE_URL=postgresql://usuario:password@host:5432/base
+```
+
+Se aceptan URLs con `postgres://`, `postgresql://` o `postgresql+psycopg2://`; internamente se convierten a `postgresql+psycopg://`. Las tablas y columnas se crean o migran automáticamente al arrancar.
+
+No se hace un fallback silencioso a SQLite si `DATABASE_URL` está definida pero PostgreSQL falla: en ese caso la aplicación debe mostrar el error para no dividir los datos entre dos bases.
+
 ## Iniciar el servidor
 
 Con el entorno virtual activado y la clave configurada:

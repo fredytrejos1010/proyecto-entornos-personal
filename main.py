@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Field, Session, SQLModel, create_engine, select
-from sqlalchemy import update
+from sqlalchemy import inspect, update
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -71,11 +71,42 @@ class Conversacion(SQLModel, table=True):
     usuario_id: int | None = Field(default=None, foreign_key="usuario.id", index=True)
 
 
-sqlite_file_name = "chatbot.db"
-sqlite_url = f"sqlite:///{sqlite_file_name}"
+SQLITE_URL = "sqlite:///chatbot.db"
 
-connect_args = {"check_same_thread": False}
-engine = create_engine(sqlite_url, connect_args=connect_args)
+
+def normalizar_database_url(url: str) -> str:
+    """Adapta las URLs de PostgreSQL para usar el driver psycopg 3."""
+    url = url.strip()
+    if "://" not in url:
+        return url
+
+    esquema, resto = url.split("://", 1)
+    if esquema.lower() in {"postgres", "postgresql", "postgresql+psycopg2"}:
+        return f"postgresql+psycopg://{resto}"
+    return url
+
+
+# En producción se usa DATABASE_URL; si no está definida, se conserva SQLite
+# para desarrollo local. No se hace fallback silencioso si PostgreSQL está mal
+# configurado: eso podría ocultar un error y dividir los datos en dos bases.
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+database_url = normalizar_database_url(DATABASE_URL) if DATABASE_URL else SQLITE_URL
+es_sqlite = database_url.startswith("sqlite")
+es_postgres = database_url.startswith("postgresql+psycopg://")
+
+if es_sqlite:
+    connect_args = {"check_same_thread": False}
+    engine_options: dict = {}
+elif es_postgres:
+    connect_args = {"connect_timeout": 10}
+    engine_options = {"pool_pre_ping": True, "pool_recycle": 300}
+else:
+    # Otros motores compatibles con SQLAlchemy no requieren argumentos
+    # específicos para este proyecto.
+    connect_args = {}
+    engine_options = {"pool_pre_ping": True}
+
+engine = create_engine(database_url, connect_args=connect_args, **engine_options)
 
 # Las imágenes se guardan como archivos y en la base solo se guarda la ruta.
 IMAGENES_DIR = Path("imagenes")
@@ -190,11 +221,15 @@ def migrar_esquema():
         },
     }
 
+    inspector = inspect(engine)
+    tablas_existentes = set(inspector.get_table_names())
+
     with engine.begin() as conn:
         for tabla, columnas_requeridas in columnas_nuevas.items():
-            columnas = {
-                fila[1] for fila in conn.exec_driver_sql(f"PRAGMA table_info({tabla})")
-            }
+            if tabla not in tablas_existentes:
+                continue
+
+            columnas = {columna["name"] for columna in inspector.get_columns(tabla)}
             for columna, definicion in columnas_requeridas.items():
                 if columna not in columnas:
                     conn.exec_driver_sql(
