@@ -1,19 +1,48 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 <head>
-    <link rel="stylesheet" href="styles.css">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Chat con IA</title>
+    <script>
+      try {
+        const temaGuardado = localStorage.getItem("chat_tema");
+        if (temaGuardado === "light" || temaGuardado === "dark") {
+          document.documentElement.dataset.theme = temaGuardado;
+        }
+      } catch (error) {}
+    </script>
+    <link rel="stylesheet" href="styles.css?v=3">
     <link rel="icon" href="favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-    <meta name="theme-color" content="#4aa8ea">
+    <meta name="theme-color" content="#070b14">
 </head>
 <body>
   <div class="login-fondo" id="pantalla-login">
     <div class="login-caja">
+      <button
+        type="button"
+        class="boton-tema boton-tema-login"
+        data-tema-boton
+        aria-label="Cambiar tema"
+        title="Cambiar tema"
+      >
+        <svg class="icono icono-tema-sol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <svg class="icono icono-tema-luna" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z"></path>
+        </svg>
+      </button>
+      <div class="login-marca" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.7A8.5 8.5 0 1 1 21 11.5Z"></path>
+          <path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"></path>
+        </svg>
+      </div>
       <h1 class="login-titulo">Chat con IA</h1>
       <p class="login-subtitulo" id="login-subtitulo">Inicia sesión para continuar</p>
       <form class="login-formulario" id="form-autenticacion">
@@ -59,19 +88,58 @@
           class="sidebar-nueva"
           title="Nueva conversación"
           aria-label="Nueva conversación"
-        >+</button>
+        >
+          <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14"></path>
+          </svg>
+          <span class="sidebar-nueva-texto">Nueva</span>
+        </button>
       </div>
       <div class="sidebar-usuario">
-        <span class="sidebar-usuario-nombre" id="usuario-actual"></span>
-        <button type="button" id="boton-salir" class="sidebar-salir">Salir</button>
+        <div class="sidebar-usuario-datos">
+          <span class="sidebar-usuario-avatar" id="usuario-avatar" aria-hidden="true">?</span>
+          <span class="sidebar-usuario-nombre" id="usuario-actual"></span>
+        </div>
+        <button type="button" id="boton-salir" class="sidebar-salir" title="Cerrar sesión">
+          <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <path d="m16 17 5-5-5-5M21 12H9"></path>
+          </svg>
+          <span>Salir</span>
+        </button>
       </div>
       <div class="lista-conversaciones" id="lista-conversaciones"></div>
     </aside>
 
     <section class="chat-principal">
       <header class="chat-encabezado">
-        <h1 class="clase-titulo" id="titulo-conversacion">Chat con IA</h1>
-        <p class="chat-subtitulo">Escribe tu mensaje y presiona Enter</p>
+        <div class="chat-encabezado-info">
+          <div class="chat-logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.7A8.5 8.5 0 1 1 21 11.5Z"></path>
+              <path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"></path>
+            </svg>
+          </div>
+          <div class="chat-encabezado-texto">
+            <h1 class="clase-titulo" id="titulo-conversacion">Chat con IA</h1>
+            <p class="chat-subtitulo">Escribe tu mensaje y presiona Enter</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="boton-tema"
+          data-tema-boton
+          aria-label="Cambiar tema"
+          title="Cambiar tema"
+        >
+          <svg class="icono icono-tema-sol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="icono icono-tema-luna" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z"></path>
+          </svg>
+        </button>
       </header>
 
       <main class="chat-ventana" id="parrafo-llm" aria-live="polite">
@@ -87,13 +155,24 @@
             id="boton-adjuntar"
             class="herramienta"
             title="Adjuntar una imagen para que la IA la analice"
-          >📎 Adjuntar imagen</button>
+          >
+            <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+            </svg>
+            <span>Adjuntar</span>
+          </button>
           <button
             type="button"
             id="boton-generar"
             class="herramienta"
             title="Generar una imagen a partir de una descripción"
-          >🖼 Generar imagen</button>
+          >
+            <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m12 3-1.9 5.1L5 10l5.1 1.9L12 17l1.9-5.1L19 10l-5.1-1.9Z"></path>
+              <path d="M5 3v4M3 5h4M19 17v4M17 19h4"></path>
+            </svg>
+            <span>Generar imagen</span>
+          </button>
           <span class="archivo-adjunto" id="archivo-adjunto" hidden></span>
         </div>
         <div class="chat-fila-entrada">
@@ -104,7 +183,13 @@
             autocomplete="off"
             autofocus
           >
-          <button type="submit" id="boton-accionador">Enviar</button>
+          <button type="submit" id="boton-accionador">
+            <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m22 2-7 20-4-9-9-4Z"></path>
+              <path d="M22 2 11 13"></path>
+            </svg>
+            <span>Enviar</span>
+          </button>
         </div>
         <input
           type="file"
@@ -121,6 +206,7 @@
     const NOMBRE_NUEVA = "Nueva Conversación";
     const CLAVE_ACTIVA = "chat_conversacion_activa";
     const CLAVE_TOKEN = "chat_token";
+    const CLAVE_TEMA = "chat_tema";
 
     const pantallaLogin = document.getElementById("pantalla-login");
     const appChat = document.getElementById("app-chat");
@@ -133,7 +219,10 @@
     const loginTextoCambio = document.getElementById("login-texto-cambio");
     const loginSubtitulo = document.getElementById("login-subtitulo");
     const usuarioActualTexto = document.getElementById("usuario-actual");
+    const usuarioAvatar = document.getElementById("usuario-avatar");
     const botonSalir = document.getElementById("boton-salir");
+    const botonesTema = document.querySelectorAll("[data-tema-boton]");
+    const metaTema = document.querySelector('meta[name="theme-color"]');
 
     const ventana = document.getElementById("parrafo-llm");
     const estadoVacio = document.getElementById("chat-vacio");
@@ -157,6 +246,50 @@
     let modoRegistro = false;
     let modoGenerarImagen = false;
     let archivoImagen = null;
+
+    /* ---------- Iconos y tema ---------- */
+
+    const TRAZOS_ICONOS = {
+      check: '<path d="m5 12 4 4L19 6"/>',
+      x: '<path d="M18 6 6 18M6 6l12 12"/>',
+      lapiz: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+      papelera: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/>',
+      enviar: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+      chispas: '<path d="m12 3-1.9 5.1L5 10l5.1 1.9L12 17l1.9-5.1L19 10l-5.1-1.9Z"/><path d="M5 3v4M3 5h4M19 17v4M17 19h4"/>',
+      clip: '<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>'
+    };
+
+    const icono = (nombre) => {
+      const trazo = TRAZOS_ICONOS[nombre] || "";
+      return `<svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${trazo}</svg>`;
+    };
+
+    const aplicarTema = (tema, guardar = true) => {
+      const oscuro = tema === "dark";
+      document.documentElement.dataset.theme = oscuro ? "dark" : "light";
+      if (guardar) {
+        try {
+          localStorage.setItem(CLAVE_TEMA, oscuro ? "dark" : "light");
+        } catch (error) {}
+      }
+      if (metaTema) metaTema.content = oscuro ? "#070b14" : "#eef2f7";
+      botonesTema.forEach((botonTema) => {
+        const etiqueta = oscuro ? "Cambiar a tema claro" : "Cambiar a tema oscuro";
+        botonTema.setAttribute("aria-label", etiqueta);
+        botonTema.setAttribute("aria-pressed", String(oscuro));
+        botonTema.title = etiqueta;
+      });
+    };
+
+    const alternarTema = () => {
+      const actual = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+      aplicarTema(actual === "dark" ? "light" : "dark");
+    };
+
+    aplicarTema(document.documentElement.dataset.theme === "light" ? "light" : "dark", false);
+    botonesTema.forEach((botonTema) => {
+      botonTema.addEventListener("click", alternarTema);
+    });
 
     // Las imágenes requieren token: se descargan como blob y se muestran con
     // una URL temporal para no exponer el endpoint protegido en un <img src>.
@@ -216,6 +349,7 @@
       conversacionEliminandoId = null;
       listaConversaciones.textContent = "";
       usuarioActualTexto.textContent = "";
+      usuarioAvatar.textContent = "?";
       modoGenerarImagen = false;
       limpiarAdjunto();
       actualizarModoImagen();
@@ -227,6 +361,7 @@
       token = datos.token;
       localStorage.setItem(CLAVE_TOKEN, token);
       usuarioActualTexto.textContent = datos.usuario.nombre_usuario;
+      usuarioAvatar.textContent = datos.usuario.nombre_usuario.charAt(0).toUpperCase();
       pantallaLogin.hidden = true;
       appChat.hidden = false;
       iniciarApp();
@@ -684,14 +819,14 @@
           const botonEliminar = document.createElement("button");
           botonEliminar.type = "button";
           botonEliminar.className = "conversacion-accion eliminar";
-          botonEliminar.textContent = "✓";
+          botonEliminar.innerHTML = icono("check");
           botonEliminar.title = "Sí, eliminar";
           botonEliminar.setAttribute("aria-label", `Eliminar conversación ${conv.nombre}`);
 
           const botonCancelar = document.createElement("button");
           botonCancelar.type = "button";
           botonCancelar.className = "conversacion-accion cancelar";
-          botonCancelar.textContent = "✕";
+          botonCancelar.innerHTML = icono("x");
           botonCancelar.title = "Cancelar";
           botonCancelar.setAttribute("aria-label", "Cancelar eliminación");
 
@@ -716,14 +851,14 @@
           const botonGuardar = document.createElement("button");
           botonGuardar.type = "button";
           botonGuardar.className = "conversacion-accion guardar";
-          botonGuardar.textContent = "✓";
+          botonGuardar.innerHTML = icono("check");
           botonGuardar.title = "Guardar nombre";
           botonGuardar.setAttribute("aria-label", "Guardar nombre");
 
           const botonCancelar = document.createElement("button");
           botonCancelar.type = "button";
           botonCancelar.className = "conversacion-accion cancelar";
-          botonCancelar.textContent = "✕";
+          botonCancelar.innerHTML = icono("x");
           botonCancelar.title = "Cancelar";
           botonCancelar.setAttribute("aria-label", "Cancelar cambio de nombre");
 
@@ -760,7 +895,7 @@
         const botonRenombrar = document.createElement("button");
         botonRenombrar.type = "button";
         botonRenombrar.className = "conversacion-renombrar";
-        botonRenombrar.textContent = "✎";
+        botonRenombrar.innerHTML = icono("lapiz");
         botonRenombrar.title = "Cambiar nombre";
         botonRenombrar.setAttribute("aria-label", `Cambiar nombre de ${conv.nombre}`);
         botonRenombrar.addEventListener("click", (evento) => {
@@ -771,7 +906,7 @@
         const botonEliminar = document.createElement("button");
         botonEliminar.type = "button";
         botonEliminar.className = "conversacion-eliminar";
-        botonEliminar.textContent = "🗑";
+        botonEliminar.innerHTML = icono("papelera");
         botonEliminar.title = "Eliminar conversación";
         botonEliminar.setAttribute("aria-label", `Eliminar conversación ${conv.nombre}`);
         botonEliminar.addEventListener("click", (evento) => {
@@ -1013,13 +1148,20 @@
       input.placeholder = modoGenerarImagen
         ? "Describe la imagen que quieres generar..."
         : "Escribe un mensaje...";
-      boton.textContent = modoGenerarImagen ? "Generar" : "Enviar";
+      boton.innerHTML = modoGenerarImagen
+        ? `${icono("chispas")}<span>Generar</span>`
+        : `${icono("enviar")}<span>Enviar</span>`;
     };
 
     const mostrarAdjunto = (archivo) => {
       archivoImagen = archivo || null;
       archivoAdjunto.hidden = !archivoImagen;
-      archivoAdjunto.textContent = archivoImagen ? `📎 ${archivoImagen.name}` : "";
+      if (!archivoImagen) {
+        archivoAdjunto.textContent = "";
+        return;
+      }
+      archivoAdjunto.innerHTML = icono("clip");
+      archivoAdjunto.append(document.createTextNode(archivoImagen.name));
     };
 
     const limpiarAdjunto = () => {
@@ -1065,6 +1207,7 @@
 
         const usuario = await res.json();
         usuarioActualTexto.textContent = usuario.nombre_usuario;
+        usuarioAvatar.textContent = usuario.nombre_usuario.charAt(0).toUpperCase();
         pantallaLogin.hidden = true;
         appChat.hidden = false;
         await iniciarApp();
